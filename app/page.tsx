@@ -231,6 +231,14 @@ function Dashboard() {
     dashboard?.courses.filter((course) => `${course.title} ${course.description}`.toLowerCase().includes(search.toLowerCase())) ?? []
   ), [dashboard, search]);
 
+  const navigate = (label: string) => {
+    if (label === "Learning paths" || label === "Knowledge base" || label === "Documentation") {
+      router.push("/learning");
+      return;
+    }
+    setActiveNav(label);
+  };
+
   const signOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.assign("/");
@@ -250,12 +258,12 @@ function Dashboard() {
 
   return (
     <div className="app-shell">
-      <div className="hidden md:block"><Sidebar active={activeNav} onNavigate={setActiveNav} progress={dashboard.stats.learning_progress_percent} /></div>
+      <div className="hidden md:block"><Sidebar active={activeNav} onNavigate={navigate} progress={dashboard.stats.learning_progress_percent} /></div>
       <AnimatePresence>
         {mobileNav && (
           <motion.div className="fixed inset-0 z-50 bg-slate-950/50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNav(false)}>
             <motion.div initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: "spring", damping: 26, stiffness: 260 }} onClick={(event) => event.stopPropagation()}>
-              <Sidebar active={activeNav} onNavigate={setActiveNav} onClose={() => setMobileNav(false)} progress={dashboard.stats.learning_progress_percent} />
+              <Sidebar active={activeNav} onNavigate={navigate} onClose={() => setMobileNav(false)} progress={dashboard.stats.learning_progress_percent} />
             </motion.div>
           </motion.div>
         )}
@@ -300,7 +308,7 @@ function Dashboard() {
               <h1 className="text-[26px] font-bold leading-tight tracking-[-0.04em] text-white sm:text-[32px]">Welcome, {firstName} <span className="inline-block origin-bottom animate-[wave_1.7s_ease-in-out_infinite]">✦</span></h1>
               <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-indigo-100/75 sm:text-[13px]">Your account is ready. Your learning progress is saved to your profile on this device-independent account.</p>
               <div className="mt-5 flex flex-wrap gap-2.5">
-                <button onClick={() => setActiveNav("Learning paths")} className="primary-button">Continue learning <ArrowRight size={14} /></button>
+                <button onClick={() => navigate("Learning paths")} className="primary-button">Continue learning <ArrowRight size={14} /></button>
                 <button onClick={() => setActiveNav("System tools")} className="ghost-button"><Terminal size={14} /> Open system tools</button>
               </div>
             </div>
@@ -351,7 +359,7 @@ function Dashboard() {
               </Card>
 
               <Card className="p-5">
-                <SectionHeading eyebrow="PICK UP WHERE YOU LEFT OFF" title="Continue learning" action={<button onClick={() => setActiveNav("Learning paths")} className="text-[10px] font-semibold text-violet-600 hover:text-violet-800">All learning paths <ArrowRight className="ml-1 inline" size={12} /></button>} />
+                <SectionHeading eyebrow="PICK UP WHERE YOU LEFT OFF" title="Continue learning" action={<button onClick={() => navigate("Learning paths")} className="text-[10px] font-semibold text-violet-600 hover:text-violet-800">All learning paths <ArrowRight className="ml-1 inline" size={12} /></button>} />
                 <div className="space-y-2.5">
                   {filteredCourses.map((course, index) => {
                     const icons = [Terminal, Server, Database];
