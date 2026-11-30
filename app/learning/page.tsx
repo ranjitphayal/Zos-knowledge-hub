@@ -7,14 +7,16 @@ import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 
 type Topic = "zos" | "storage" | "networking";
-type TopicFilter = "all" | Topic;
+type ResourceAccess = "cc-by-4.0" | "apache-2.0" | "free-learning" | "public-documentation" | "public-guides" | "access-varies";
+type TopicFilter = "all" | "open" | Topic;
 
 type Resource = {
   title: string;
   description: string;
   url: string;
-  publisher: "IBM" | "Community";
+  publisher: "IBM" | "Community" | "Open Mainframe Project" | "Zowe" | "GitHub";
   topics: Topic[];
+  access: ResourceAccess;
 };
 
 type CoreModule = {
@@ -70,8 +72,18 @@ const topicLabels: Record<Topic, string> = {
   networking: "Networking",
 };
 
+const accessLabels: Record<ResourceAccess, string> = {
+  "cc-by-4.0": "Open license: CC BY 4.0",
+  "apache-2.0": "Open license: Apache 2.0",
+  "free-learning": "Free learning",
+  "public-documentation": "Public documentation",
+  "public-guides": "Public technical guides",
+  "access-varies": "Access and licenses vary",
+};
+
 const topicFilters: { id: TopicFilter; label: string }[] = [
   { id: "all", label: "All resources" },
+  { id: "open", label: "Open licensed" },
   { id: "zos", label: "z/OS" },
   { id: "storage", label: "Storage" },
   { id: "networking", label: "Networking" },
@@ -80,24 +92,27 @@ const topicFilters: { id: TopicFilter; label: string }[] = [
 const resources: Resource[] = [
   {
     title: "IBM Z Xplore",
-    description: "Free, hands-on IBM Z challenges covering datasets, JCL, Python, USS, security, and more.",
+    description: "Hands-on IBM Z challenges covering datasets, JCL, Python, USS, security, and more.",
     url: "https://www.ibm.com/products/z/resources/zxplore",
     publisher: "IBM",
     topics: ["zos"],
+    access: "free-learning",
   },
   {
     title: "IBM Training",
-    description: "Browse IBM courses, learning paths, certifications, and technical events.",
+    description: "Browse IBM courses, learning paths, certifications, and technical events; access and pricing vary.",
     url: "https://www.ibm.com/training/",
     publisher: "IBM",
     topics: ["zos", "storage", "networking"],
+    access: "access-varies",
   },
   {
-    title: "z/OS documentation",
-    description: "IBM product documentation, manuals, and release-specific information for z/OS.",
-    url: "https://www.ibm.com/docs/en/zos",
+    title: "z/OS 3.2 documentation",
+    description: "IBM product documentation, manuals, and release-specific information for z/OS 3.2.",
+    url: "https://www.ibm.com/docs/en/zos/3.2.0",
     publisher: "IBM",
     topics: ["zos", "networking"],
+    access: "public-documentation",
   },
   {
     title: "z/OS Communications Server",
@@ -105,6 +120,7 @@ const resources: Resource[] = [
     url: "https://www.ibm.com/docs/en/zos/3.2.0?topic=zos-communications-server",
     publisher: "IBM",
     topics: ["zos", "networking"],
+    access: "public-documentation",
   },
   {
     title: "IBM Z publications",
@@ -112,6 +128,7 @@ const resources: Resource[] = [
     url: "https://www.redbooks.ibm.com/domains/zsystems",
     publisher: "IBM",
     topics: ["zos", "networking"],
+    access: "public-guides",
   },
   {
     title: "IBM Storage DS8000 documentation",
@@ -119,6 +136,7 @@ const resources: Resource[] = [
     url: "https://www.ibm.com/docs/en/ds8000",
     publisher: "IBM",
     topics: ["storage"],
+    access: "public-documentation",
   },
   {
     title: "IBM Storage publications",
@@ -126,6 +144,7 @@ const resources: Resource[] = [
     url: "https://www.redbooks.ibm.com/domains/storagehardware",
     publisher: "IBM",
     topics: ["storage"],
+    access: "public-guides",
   },
   {
     title: "DS8000 technical resources",
@@ -133,6 +152,7 @@ const resources: Resource[] = [
     url: "https://www.redbooks.ibm.com/feature/ds8000",
     publisher: "IBM",
     topics: ["storage"],
+    access: "public-guides",
   },
   {
     title: "FlashSystem resources",
@@ -140,6 +160,7 @@ const resources: Resource[] = [
     url: "https://www.redbooks.ibm.com/feature/flashsystem",
     publisher: "IBM",
     topics: ["storage"],
+    access: "public-guides",
   },
   {
     title: "TCP/IP publications",
@@ -147,6 +168,7 @@ const resources: Resource[] = [
     url: "https://www.redbooks.ibm.com/search?query=TCP%2FIP",
     publisher: "IBM",
     topics: ["zos", "networking"],
+    access: "public-guides",
   },
   {
     title: "Open Mainframe Project",
@@ -154,13 +176,143 @@ const resources: Resource[] = [
     url: "https://openmainframeproject.org/",
     publisher: "Community",
     topics: ["zos", "networking"],
+    access: "access-varies",
   },
   {
     title: "Zowe documentation",
-    description: "Community documentation for open-source tools that help work with z/OS.",
+    description: "Open-licensed documentation for Zowe tools and working with z/OS.",
     url: "https://docs.zowe.org/",
-    publisher: "Community",
+    publisher: "Zowe",
     topics: ["zos", "networking"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "Mainframe Open Education",
+    description: "Community-authored learning paths covering mainframe fundamentals, z/OS, roles, and career development.",
+    url: "https://open-mainframe-project.gitbook.io/mainframe-open-education-project/",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "Mainframe fundamentals",
+    description: "An introduction to modern mainframes, architecture, core components, and how the platform works.",
+    url: "https://open-mainframe-project.gitbook.io/mainframe-open-education-project/what-is-a-mainframe-today",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "z/OS Mainframe Practitioner learning path",
+    description: "A guided starting point for z/OS and system administration; linked certificate courses may require enrollment or payment.",
+    url: "https://open-mainframe-project.gitbook.io/mainframe-open-education-project/foundational-technology/z-os-mainframe-practitioner",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "access-varies",
+  },
+  {
+    title: "COBOL Course 1: Getting Started",
+    description: "Start the Open Mainframe Project's hands-on COBOL course for z/OS.",
+    url: "https://github.com/openmainframeproject/cobol-programming-course/tree/master/COBOL%20Programming%20Course%20%231%20-%20Getting%20Started",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "COBOL Course 2: Learning COBOL",
+    description: "Continue with the second course book and its COBOL programming exercises.",
+    url: "https://github.com/openmainframeproject/cobol-programming-course/tree/master/COBOL%20Programming%20Course%20%232%20-%20Learning%20COBOL",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "COBOL Course 3: Advanced Topics",
+    description: "Explore advanced COBOL topics in the third course book.",
+    url: "https://github.com/openmainframeproject/cobol-programming-course/tree/master/COBOL%20Programming%20Course%20%233%20-%20Advanced%20Topics",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "COBOL Course 4: Testing",
+    description: "Learn COBOL testing concepts and exercises in the fourth course book.",
+    url: "https://github.com/openmainframeproject/cobol-programming-course/tree/master/COBOL%20Programming%20Course%20%234%20-%20Testing",
+    publisher: "Open Mainframe Project",
+    topics: ["zos"],
+    access: "cc-by-4.0",
+  },
+  {
+    title: "IBM Education Assistant for z/OS",
+    description: "IBM learning modules with presentations and demonstrations covering z/OS functions and tasks.",
+    url: "https://github.com/IBM/IBM-Z-zOS/tree/main/zOS-Education",
+    publisher: "IBM",
+    topics: ["zos", "storage", "networking"],
+    access: "apache-2.0",
+  },
+  {
+    title: "z/OS 3.2 Education modules",
+    description: "Release-specific IBM Education Assistant modules for z/OS 3.2.",
+    url: "https://github.com/IBM/IBM-Z-zOS/tree/main/zOS-Education/zOS-3.2-Education",
+    publisher: "IBM",
+    topics: ["zos", "storage", "networking"],
+    access: "apache-2.0",
+  },
+  {
+    title: "z/OS 3.1 Education modules",
+    description: "Release-specific IBM Education Assistant modules for z/OS 3.1.",
+    url: "https://github.com/IBM/IBM-Z-zOS/tree/main/zOS-Education/zOS-3.1-Education",
+    publisher: "IBM",
+    topics: ["zos", "storage", "networking"],
+    access: "apache-2.0",
+  },
+  {
+    title: "DFSMS and storage management guides",
+    description: "IBM Redbooks search results for DFSMS, data sets, and z/OS storage management.",
+    url: "https://www.redbooks.ibm.com/search?query=DFSMS",
+    publisher: "IBM",
+    topics: ["zos", "storage"],
+    access: "public-guides",
+  },
+  {
+    title: "FlashSystem documentation",
+    description: "Product documentation for IBM FlashSystem storage systems.",
+    url: "https://www.ibm.com/docs/en/flashsystem-5x00",
+    publisher: "IBM",
+    topics: ["storage"],
+    access: "public-documentation",
+  },
+  {
+    title: "Tape storage documentation",
+    description: "Product documentation for IBM TS4500 tape library systems.",
+    url: "https://www.ibm.com/docs/en/ts4500-tape-library",
+    publisher: "IBM",
+    topics: ["storage"],
+    access: "public-documentation",
+  },
+  {
+    title: "IBM Z networking publications",
+    description: "Search IBM Redbooks for networking architecture and implementation guidance.",
+    url: "https://www.redbooks.ibm.com/search?query=IBM%20Z%20networking",
+    publisher: "IBM",
+    topics: ["zos", "networking"],
+    access: "public-guides",
+  },
+  {
+    title: "Internet networking standards (RFCs)",
+    description: "The RFC Editor's authoritative library of Internet protocol specifications and networking standards.",
+    url: "https://www.rfc-editor.org/",
+    publisher: "Community",
+    topics: ["networking"],
+    access: "public-documentation",
+  },
+  {
+    title: "Awesome Mainframes resource index",
+    description: "A community-maintained index of mainframe projects and learning resources; each linked project has its own access and license terms.",
+    url: "https://github.com/FuzzyMainframes/Awesome-Mainframes",
+    publisher: "GitHub",
+    topics: ["zos", "storage", "networking"],
+    access: "access-varies",
   },
 ];
 
@@ -216,15 +368,16 @@ function LearningHub() {
   }, [loadUpdates]);
 
   const visibleResources = useMemo(() => resources.filter((resource) => {
-    const matchesTopic = filter === "all" || resource.topics.includes(filter);
-    const matchesSearch = `${resource.title} ${resource.description} ${resource.publisher} ${resource.topics.join(" ")}`
+    const matchesTopic = filter === "all" ||
+      (filter === "open" ? resource.access === "cc-by-4.0" || resource.access === "apache-2.0" : resource.topics.includes(filter));
+    const matchesSearch = `${resource.title} ${resource.description} ${resource.publisher} ${resource.topics.join(" ")} ${accessLabels[resource.access]}`
       .toLowerCase()
       .includes(search.trim().toLowerCase());
     return matchesTopic && matchesSearch;
   }), [filter, search]);
 
   const visibleUpdates = useMemo(() => updates?.items.filter((item) => {
-    if (filter === "all") return true;
+    if (filter === "all" || filter === "open") return true;
     return item.categories.includes(filter);
   }).slice(0, 9) ?? [], [filter, updates]);
 
@@ -241,7 +394,7 @@ function LearningHub() {
         <section className="learning-hub-hero">
           <div className="learning-hub-eyebrow">LEARN FROM TRUSTED SOURCES</div>
           <h1>z/OS, storage &amp; networking</h1>
-          <p>Explore IBM learning, product documentation, technical guides, and community resources in one place.</p>
+          <p>Explore open-licensed courses, hands-on learning, IBM references, and community guides in one place.</p>
         </section>
 
         <section className="learning-updates-section" aria-labelledby="learning-updates-title">
@@ -314,13 +467,13 @@ function LearningHub() {
           <div className="learning-section-heading">
             <div>
               <div className="learning-hub-eyebrow">CURATED RESOURCE DIRECTORY</div>
-              <h2 id="resource-directory-title">Learning links</h2>
-              <p>Official IBM references and selected mainframe community resources.</p>
+              <h2 id="resource-directory-title">Courses, guides &amp; references</h2>
+              <p>Browse {resources.length} curated resources. Open-license labels identify verified repository licenses; other public links remain under their publishers’ terms.</p>
             </div>
           </div>
 
           <div className="learning-resource-controls">
-            <div className="learning-resource-filters" role="group" aria-label="Filter learning topics">
+            <div className="learning-resource-filters" role="group" aria-label="Filter learning resources">
               {topicFilters.map((topic) => (
                 <button
                   aria-pressed={filter === topic.id}
@@ -349,6 +502,7 @@ function LearningHub() {
                 <div className="learning-resource-meta">
                   <span>{resource.publisher}</span>
                   {resource.topics.map((topic) => <span className="learning-topic-chip" key={topic}>{topicLabels[topic]}</span>)}
+                  <span className="learning-topic-chip">{accessLabels[resource.access]}</span>
                 </div>
                 <h3>{resource.title}</h3>
                 <p>{resource.description}</p>

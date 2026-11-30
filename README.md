@@ -12,7 +12,8 @@ ZSYSPRO HUB is an account-based learning workspace for mainframe professionals. 
 - Email/password account registration with Argon2 password hashing, email verification, and password reset through SMTP.
 - Dashboard stats and activity chart calculated from the signed-in user’s saved progress.
 - Learning progress and account details are not shared across users.
-- A curated learning directory for z/OS, storage, and networking, with recent IBM Redbooks publications loaded from IBM's RSS feed and cached for up to 15 minutes.
+- A searchable learning directory for z/OS, storage, and networking, including open-licensed courses, IBM product education, public references, and recent IBM Redbooks publications loaded from IBM's RSS feed and cached for up to 15 minutes.
+- The learning directory distinguishes verified open licenses (such as CC BY 4.0 and Apache 2.0) from free-to-access or public material, which remains subject to each publisher's terms.
 - Unconnected system telemetry, news, and vendor status are shown as **not connected**. They are not represented with invented live data.
 
 The login flow is real once the site owner provisions the database, deploys the API, configures SMTP email, and registers at least the Google OAuth application. New email/password accounts must verify their address before signing in. Microsoft sign-in is optional. This project does not accept users' Google/Microsoft passwords directly.
@@ -84,8 +85,8 @@ The API stores an OAuth provider subject, name, email when provided, avatar URL,
 
 ## Current limitations
 
-- Learning modules in this first iteration are a small introductory catalog; progress is saved when users explicitly mark a lesson complete.
-- The learning-updates feed depends on the public IBM Redbooks RSS service; curated links open their publisher's current content.
+- Progress tracking currently covers the three introductory in-app modules; external courses and references open at their publishers and do not update lesson progress.
+- Open-license labels reflect the linked repository's stated license; third-party content or assets may have separate terms. The learning-updates feed depends on the public IBM Redbooks RSS service.
 - There is no live IBM/vendor news feed or z/OS telemetry connector. Those integrations require trusted data sources and a separately designed, secured integration.
 - SMTP delivery depends on the configured provider and its sending limits. Test verification and password-reset delivery before inviting users.
 - Moderation, subscriptions, and ad integrations are not implemented.
