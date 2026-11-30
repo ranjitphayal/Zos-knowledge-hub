@@ -59,7 +59,7 @@ function isUpdatesResponse(value: unknown): value is UpdatesResponse {
       typeof item.publishedAt === "string" &&
       "categories" in item &&
       Array.isArray(item.categories) &&
-      item.categories.every((category) => category === "zos" || category === "storage" || category === "networking")
+      item.categories.every((category: unknown) => category === "zos" || category === "storage" || category === "networking")
     )
   );
 }
