@@ -2,6 +2,7 @@ import hashlib
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import TypedDict
 from urllib.parse import urlencode
 
 from authlib.integrations.base_client.errors import OAuthError
@@ -18,10 +19,20 @@ from app.auth import exchange_auth_code, get_current_user, get_db, make_auth_cod
 from app.config import get_settings
 from app.curriculum import PASSING_SCORE, grade_quiz, quiz_for_course
 from app.email_service import EmailDeliveryError, send_email
-from app.models import AuthCode, EmailActionToken, LearningActivity, LearningProgress, User
+from app.models import (
+    AuthCode,
+    CommunityComment,
+    CommunityQuestion,
+    EmailActionToken,
+    LearningActivity,
+    LearningProgress,
+    User,
+)
 from app.oauth import create_oauth
 from app.schemas import (
     AuthCodeExchange,
+    CommunityCommentCreate,
+    CommunityQuestionCreate,
     EmailAddressRequest,
     EmailLogin,
     EmailRegistration,
@@ -87,6 +98,15 @@ COURSES = [
     {"slug": "uss-basics", "title": "z/OS UNIX System Services", "description": "Explore the z/OS UNIX environment, files, permissions, processes, and data set integration.", "minutes": 30},
     {"slug": "zos-operations", "title": "z/OS Operations, SMF, and Performance", "description": "Use messages and system records to investigate workload, health, and performance issues.", "minutes": 35},
 ]
+
+
+class CommunityCommentData(TypedDict):
+    id: int
+    parent_id: int | None
+    body: str
+    author: str
+    created_at: str
+    replies: list["CommunityCommentData"]
 
 
 @app.get("/health")
@@ -553,4 +573,140 @@ async def submit_learning_quiz(
         "passing_score": PASSING_SCORE,
         "best_score": row.quiz_best_score,
         "percent_complete": row.percent_complete,
+    }
+
+
+@app.get("/api/community/questions")
+async def list_community_questions(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    question_rows = (
+        await db.execute(
+            select(CommunityQuestion, User.full_name)
+            .join(User, CommunityQuestion.user_id == User.id)
+            .order_by(CommunityQuestion.created_at.desc(), CommunityQuestion.id.desc())
+            .limit(50)
+        )
+    ).all()
+    if not question_rows:
+        return {"questions": []}
+
+    question_ids = [question.id for question, _ in question_rows]
+    comment_rows = (
+        await db.execute(
+            select(CommunityComment, User.full_name)
+            .join(User, CommunityComment.user_id == User.id)
+            .where(CommunityComment.question_id.in_(question_ids))
+            .order_by(CommunityComment.created_at, CommunityComment.id)
+        )
+    ).all()
+    comment_data: dict[int, CommunityCommentData] = {}
+    comments_by_question: dict[int, list[CommunityCommentData]] = {
+        question_id: [] for question_id in question_ids
+    }
+    for comment, author in comment_rows:
+        comment_data[comment.id] = {
+            "id": comment.id,
+            "parent_id": comment.parent_id,
+            "body": comment.body,
+            "author": author,
+            "created_at": comment.created_at.isoformat(),
+            "replies": [],
+        }
+
+    for comment, _ in comment_rows:
+        data = comment_data[comment.id]
+        if comment.parent_id is None:
+            comments_by_question[comment.question_id].append(data)
+        else:
+            parent = comment_data.get(comment.parent_id)
+            if parent is not None:
+                parent["replies"].append(data)
+
+    return {
+        "questions": [
+            {
+                "id": question.id,
+                "category": question.category,
+                "title": question.title,
+                "body": question.body,
+                "author": author,
+                "created_at": question.created_at.isoformat(),
+                "comments": comments_by_question[question.id],
+            }
+            for question, author in question_rows
+        ]
+    }
+
+
+@app.post("/api/community/questions", status_code=status.HTTP_201_CREATED)
+async def create_community_question(
+    payload: CommunityQuestionCreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    title = payload.title.strip()
+    body = payload.body.strip()
+    if len(title) < 8 or len(body) < 10:
+        raise HTTPException(status_code=422, detail="Add a question title and details before posting.")
+
+    question = CommunityQuestion(
+        user_id=user.id,
+        category=payload.category,
+        title=title,
+        body=body,
+    )
+    db.add(question)
+    await db.commit()
+    await db.refresh(question)
+    return {
+        "id": question.id,
+        "category": question.category,
+        "title": question.title,
+        "body": question.body,
+        "author": user.full_name,
+        "created_at": question.created_at.isoformat(),
+        "comments": [],
+    }
+
+
+@app.post("/api/community/questions/{question_id}/comments", status_code=status.HTTP_201_CREATED)
+async def create_community_comment(
+    question_id: int,
+    payload: CommunityCommentCreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    question = await db.get(CommunityQuestion, question_id)
+    if question is None:
+        raise HTTPException(status_code=404, detail="Question not found.")
+
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(status_code=422, detail="Comment text cannot be empty.")
+
+    if payload.parent_id is not None:
+        parent = await db.get(CommunityComment, payload.parent_id)
+        if parent is None or parent.question_id != question_id:
+            raise HTTPException(status_code=404, detail="Comment not found in this question.")
+        if parent.parent_id is not None:
+            raise HTTPException(status_code=422, detail="Replies can only be added to a question comment.")
+
+    comment = CommunityComment(
+        question_id=question_id,
+        user_id=user.id,
+        parent_id=payload.parent_id,
+        body=body,
+    )
+    db.add(comment)
+    await db.commit()
+    await db.refresh(comment)
+    return {
+        "id": comment.id,
+        "parent_id": comment.parent_id,
+        "body": comment.body,
+        "author": user.full_name,
+        "created_at": comment.created_at.isoformat(),
+        "replies": [],
     }

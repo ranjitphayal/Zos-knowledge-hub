@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt
 
 
@@ -39,3 +41,14 @@ class PasswordResetRequest(EmailTokenRequest):
 
 class QuizSubmission(BaseModel):
     answers: dict[str, StrictInt] = Field(min_length=1, max_length=10)
+
+
+class CommunityQuestionCreate(BaseModel):
+    title: str = Field(min_length=8, max_length=180)
+    body: str = Field(min_length=10, max_length=5000)
+    category: Literal["zos", "storage", "networking", "cobol-jcl", "security", "other"] = "other"
+
+
+class CommunityCommentCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=3000)
+    parent_id: StrictInt | None = None

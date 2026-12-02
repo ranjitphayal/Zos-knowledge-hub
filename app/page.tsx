@@ -232,8 +232,17 @@ function Dashboard() {
   ), [dashboard, search]);
 
   const navigate = (label: string) => {
-    if (label === "Learning paths" || label === "Knowledge base" || label === "Documentation") {
-      router.push("/learning");
+    const destinations: Record<string, string> = {
+      "Learning paths": "/learning",
+      "Knowledge base": "/knowledge",
+      Documentation: "/knowledge",
+      "Career center": "/career",
+      "Ask the community": "/community",
+      "Support center": "/support",
+    };
+    const destination = destinations[label];
+    if (destination) {
+      router.push(destination);
       return;
     }
     setActiveNav(label);
@@ -438,12 +447,12 @@ function Dashboard() {
 
               <div className="help-card">
                 <div className="flex items-center gap-2 text-white"><Headphones size={17} /><span className="text-xs font-bold">Need a hand?</span></div>
-                <p className="mt-2 text-[10px] leading-relaxed text-indigo-100/75">Connect with mainframe experts and get unstuck faster.</p>
-                <button onClick={() => setActiveNav("Ask the community")} className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold text-white hover:text-violet-200">Visit support center <ArrowRight size={12} /></button>
+                <p className="mt-2 text-[10px] leading-relaxed text-indigo-100/75">Get help from other learners and mainframe professionals.</p>
+                <button onClick={() => navigate("Ask the community")} className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold text-white hover:text-violet-200">Ask the community <ArrowRight size={12} /></button>
               </div>
             </div>
           </div>
-          <footer className="dashboard-footer"><span>© 2026 ZSYSPRO HUB</span><span>Built for the Z community <span className="text-rose-400">♥</span></span><button onClick={() => setActiveNav("Support center")}><CircleHelp size={12} /> Help & feedback</button></footer>
+          <footer className="dashboard-footer"><span>© 2026 ZSYSPRO HUB</span><span>Built for the Z community <span className="text-rose-400">♥</span></span><button onClick={() => navigate("Support center")}><CircleHelp size={12} /> Help & feedback</button></footer>
         </div>
       </main>
       <AnimatePresence>
