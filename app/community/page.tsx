@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, LoaderCircle, MessageSquareText, Plus, Reply, Send } from "lucide-react";
+import { ArrowLeft, LoaderCircle, LogIn, MessageSquareText, Plus, Reply, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 
 const categories = [
@@ -98,6 +97,7 @@ function CommunityBoard() {
   const router = useRouter();
   const [questions, setQuestions] = useState<CommunityQuestion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState<"loading" | "signed-in" | "signed-out" | "unavailable">("loading");
   const [creating, setCreating] = useState(false);
   const [postingComment, setPostingComment] = useState(false);
   const [showQuestionForm, setShowQuestionForm] = useState(false);
@@ -128,6 +128,21 @@ function CommunityBoard() {
     void loadQuestions();
   }, [loadQuestions]);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => {
+        if (!active) return;
+        setAuthStatus(response.ok ? "signed-in" : response.status === 401 ? "signed-out" : "unavailable");
+      })
+      .catch(() => {
+        if (active) setAuthStatus("unavailable");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const createQuestion = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setCreating(true);
@@ -139,6 +154,10 @@ function CommunityBoard() {
         body: JSON.stringify({ title: questionTitle, body: questionBody, category: questionCategory }),
       });
       const result: unknown = await response.json();
+      if (response.status === 401) {
+        setAuthStatus("signed-out");
+        throw new Error("Sign in to post a question.");
+      }
       if (!response.ok) throw new Error(responseError(result, "Your question could not be posted."));
       if (!isQuestion(result)) throw new Error("The community service returned an invalid question.");
       setQuestions((current) => [result, ...current].slice(0, 50));
@@ -164,6 +183,10 @@ function CommunityBoard() {
         body: JSON.stringify({ body: commentBody, parent_id: replyTarget.parentId }),
       });
       const result: unknown = await response.json();
+      if (response.status === 401) {
+        setAuthStatus("signed-out");
+        throw new Error("Sign in to post a comment or reply.");
+      }
       if (!response.ok) throw new Error(responseError(result, "Your comment could not be posted."));
       if (!isComment(result)) throw new Error("The community service returned an invalid comment.");
       setQuestions((current) => current.map((question) => {
@@ -224,22 +247,28 @@ function CommunityBoard() {
         <section className="learning-hub-hero">
           <div className="learning-hub-eyebrow">COMMUNITY Q&amp;A</div>
           <h1>Ask and share answers</h1>
-          <p>Start a thread, add comments, and reply to someone’s comment. Keep questions specific and never post passwords, customer data, or sensitive system details.</p>
+          <p>Anyone can read these public threads. Sign in to ask, comment, or reply. Never post passwords, customer data, or sensitive system details.</p>
         </section>
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-slate-500">{questions.length} recent {questions.length === 1 ? "question" : "questions"}</div>
-          <button
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-700"
-            onClick={() => { setShowQuestionForm((current) => !current); setError(""); }}
-          >
-            <Plus size={16} /> Ask a question
-          </button>
+          {authStatus === "signed-in" ? (
+            <button
+              className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-700"
+              onClick={() => { setShowQuestionForm((current) => !current); setError(""); }}
+            >
+              <Plus size={16} /> Ask a question
+            </button>
+          ) : (
+            <a className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-700" href="/sign-in">
+              <LogIn size={15} /> Sign in to ask or reply
+            </a>
+          )}
         </div>
 
         {error && <p className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{error}</p>}
 
-        {showQuestionForm && (
+        {authStatus === "signed-in" && showQuestionForm && (
           <Card className="mb-6 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-slate-900">Start a discussion</h2>
             <form className="mt-4 space-y-4" onSubmit={(event) => void createQuestion(event)}>
@@ -317,12 +346,14 @@ function CommunityBoard() {
                   <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
                     {question.comments.length} {question.comments.length === 1 ? "comment" : "comments"}
                   </h3>
-                  <button
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-                    onClick={() => { setReplyTarget({ questionId: question.id, parentId: null }); setCommentBody(""); setError(""); }}
-                  >
-                    <Reply size={14} /> Add comment
-                  </button>
+                  {authStatus === "signed-in" && (
+                    <button
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+                      onClick={() => { setReplyTarget({ questionId: question.id, parentId: null }); setCommentBody(""); setError(""); }}
+                    >
+                      <Reply size={14} /> Add comment
+                    </button>
+                  )}
                 </div>
                 {question.comments.length === 0 && <p className="mt-3 text-xs text-slate-400">No comments yet. Share the first helpful answer.</p>}
                 <div className="mt-3 space-y-3">
@@ -333,13 +364,15 @@ function CommunityBoard() {
                         <span className="text-[10px] text-slate-400">{dateLabel(comment.created_at)}</span>
                       </div>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{comment.body}</p>
-                      <button
-                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-900"
-                        onClick={() => { setReplyTarget({ questionId: question.id, parentId: comment.id }); setCommentBody(""); setError(""); }}
-                      >
-                        <Reply size={12} /> Reply
-                      </button>
-                      {replyTarget?.questionId === question.id && replyTarget.parentId === comment.id && commentForm(question.id)}
+                      {authStatus === "signed-in" && (
+                        <button
+                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-900"
+                          onClick={() => { setReplyTarget({ questionId: question.id, parentId: comment.id }); setCommentBody(""); setError(""); }}
+                        >
+                          <Reply size={12} /> Reply
+                        </button>
+                      )}
+                      {authStatus === "signed-in" && replyTarget?.questionId === question.id && replyTarget.parentId === comment.id && commentForm(question.id)}
                       {comment.replies.length > 0 && (
                         <div className="ml-3 mt-3 space-y-3 border-l-2 border-violet-100 pl-3 sm:ml-5 sm:pl-4">
                           {comment.replies.map((reply) => (
@@ -356,7 +389,7 @@ function CommunityBoard() {
                     </div>
                   ))}
                 </div>
-                {replyTarget?.questionId === question.id && replyTarget.parentId === null && commentForm(question.id)}
+                {authStatus === "signed-in" && replyTarget?.questionId === question.id && replyTarget.parentId === null && commentForm(question.id)}
               </div>
             </Card>
           ))}
@@ -367,5 +400,5 @@ function CommunityBoard() {
 }
 
 export default function CommunityPage() {
-  return <AuthGate><CommunityBoard /></AuthGate>;
+  return <CommunityBoard />;
 }

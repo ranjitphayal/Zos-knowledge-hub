@@ -29,6 +29,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import {
   Area,
   AreaChart,
@@ -194,7 +195,116 @@ function SectionHeading({ eyebrow, title, action }: { eyebrow?: string; title: s
 }
 
 export default function Home() {
-  return <AuthGate><Dashboard /></AuthGate>;
+  return <AuthGate signedOutContent={<PublicHome />}><Dashboard /></AuthGate>;
+}
+
+function PublicHome() {
+  const sections = [
+    {
+      href: "/learning",
+      title: "Learning paths",
+      description: "Preview the original z/OS courses and their quiz-based milestones.",
+      icon: GraduationCap,
+    },
+    {
+      href: "/knowledge",
+      title: "Knowledge Base",
+      description: "Browse IBM learning, public documentation, and external references.",
+      icon: BookOpen,
+    },
+    {
+      href: "/career",
+      title: "Career Center",
+      description: "Search public postings for mainframe, storage, and network roles.",
+      icon: Layers3,
+    },
+    {
+      href: "/community",
+      title: "Community Q&A",
+      description: "Read public questions and answers; sign in to contribute.",
+      icon: MessageSquareText,
+    },
+    {
+      href: "/support",
+      title: "Support Center",
+      description: "See what support features are planned and find community help.",
+      icon: LifeBuoy,
+    },
+  ];
+
+  return (
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+          <Link className="flex items-center gap-2 text-sm font-extrabold tracking-wide text-slate-900" href="/">
+            <BookOpen className="text-violet-600" size={20} /> ZSYSPRO HUB
+          </Link>
+          <Link className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700" href="/sign-in">
+            Sign in
+          </Link>
+        </div>
+      </header>
+
+      <section className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 md:grid-cols-[1.4fr_0.6fr] md:items-center">
+        <div>
+          <div className="text-xs font-bold tracking-[0.18em] text-violet-600">MAINFRAME LEARNING &amp; COMMUNITY</div>
+          <h1 className="mt-4 max-w-3xl text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
+            Explore the z/OS world. Learn and grow together.
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600">
+            Browse learning resources, career searches, and community discussions without an account. Sign in to open course lessons, take quizzes, and save your progress.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700" href="/learning">
+              Browse learning paths <ArrowRight size={15} />
+            </Link>
+            <Link className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-300 hover:text-violet-700" href="/sign-in">
+              Sign in to learn
+            </Link>
+          </div>
+        </div>
+
+        <Card className="border-violet-100 p-6 shadow-sm sm:p-7">
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-violet-50 text-violet-700">
+            <GraduationCap size={22} />
+          </div>
+          <h2 className="mt-4 text-lg font-bold text-slate-900">Your learning, saved to your account</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Sign-in is required to start a course, submit its quiz, and keep your learning progress. A score of 80% completes a course.
+          </p>
+          <Link className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-violet-700 hover:text-violet-900" href="/sign-in">
+            Sign in to get started <ArrowRight size={14} />
+          </Link>
+        </Card>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 sm:pb-20">
+        <div className="mb-6">
+          <div className="text-[10px] font-bold tracking-[0.18em] text-violet-600">EXPLORE THE HUB</div>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">Open pages, no account required</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sections.map(({ href, title, description, icon: Icon }) => (
+            <Link className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md" href={href} key={href}>
+              <div className="flex items-center justify-between">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-700"><Icon size={19} /></span>
+                <ArrowRight className="text-slate-300 transition group-hover:text-violet-600" size={16} />
+              </div>
+              <h3 className="mt-4 text-base font-bold text-slate-900">{title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-slate-600">{description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-slate-500 sm:px-8">
+          <span>© 2026 ZSYSPRO HUB</span>
+          <span>Built for the z/OS community</span>
+        </div>
+      </footer>
+    </main>
+  );
 }
 
 function Dashboard() {

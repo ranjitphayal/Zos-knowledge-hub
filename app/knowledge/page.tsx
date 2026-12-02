@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, ExternalLink, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 
 type Topic = "zos" | "storage" | "networking";
@@ -474,5 +473,5 @@ function KnowledgeBase() {
 }
 
 export default function KnowledgePage() {
-  return <AuthGate><KnowledgeBase /></AuthGate>;
+  return <KnowledgeBase />;
 }

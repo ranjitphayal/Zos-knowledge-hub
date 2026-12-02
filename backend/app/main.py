@@ -578,7 +578,6 @@ async def submit_learning_quiz(
 
 @app.get("/api/community/questions")
 async def list_community_questions(
-    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     question_rows = (

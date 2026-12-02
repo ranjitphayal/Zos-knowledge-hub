@@ -12,7 +12,13 @@ type ProviderStatus = {
 
 type AuthMode = "login" | "register" | "forgot" | "verify";
 
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({
+  children,
+  signedOutContent,
+}: {
+  children: ReactNode;
+  signedOutContent?: ReactNode;
+}) {
   const [status, setStatus] = useState<"loading" | "signed-out" | "signed-in" | "unavailable">("loading");
   const [providers, setProviders] = useState<ProviderStatus>({
     google: false,
@@ -63,6 +69,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status === "loading") {
     return <div className="auth-loading"><LoaderCircle className="animate-spin" size={22} /> Checking your secure session…</div>;
   }
+  if (signedOutContent) return signedOutContent;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

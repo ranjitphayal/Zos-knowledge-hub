@@ -17,7 +17,8 @@ ZSYSPRO HUB is an account-based learning workspace for mainframe professionals. 
 - Learning Paths contain the original in-app courses and their quizzes. The separate Knowledge Base holds external learning links, public documentation, and recent IBM Redbooks publications loaded from IBM's RSS feed and cached for up to 15 minutes.
 - The Knowledge Base distinguishes verified open licenses (such as CC BY 4.0 and Apache 2.0) from free-to-access or public material, which remains subject to each publisher's terms.
 - The Career Center provides filtered live searches on public job boards for z/OS, storage, networking, security, operations, development, and related mainframe roles; job availability and completeness are controlled by those boards.
-- Signed-in members can post community questions, comments, and one-level replies. The Support Center is marked in progress; AI chat is planned but not implemented.
+- Visitors can browse the hub, course catalog, Knowledge Base, Career Center, and community without signing in. Sign-in is required to open course lessons, take quizzes, save progress, and contribute to community discussions.
+- Anyone can read community questions and replies; signed-in members can post questions, comments, and one-level replies. The Support Center is marked in progress; AI chat is planned but not implemented.
 - Unconnected system telemetry, news, and vendor status are shown as **not connected**. They are not represented with invented live data.
 
 The login flow is real once the site owner provisions the database, deploys the API, configures SMTP email, and registers at least the Google OAuth application. New email/password accounts must verify their address before signing in. Microsoft sign-in is optional. This project does not accept users' Google/Microsoft passwords directly.
@@ -90,7 +91,7 @@ The API stores an OAuth provider subject, name, email when provided, avatar URL,
 ## Current limitations
 
 - In-app progress and quiz scores are account-specific. External courses and references open at their publishers and do not update lesson progress.
-- Community posts are visible to signed-in members. Moderation and abuse-reporting tools are not implemented.
+- Community posts are public and readable without an account; posting requires sign-in. Moderation and abuse-reporting tools are not implemented.
 - Open-license labels reflect the linked repository's stated license; third-party content or assets may have separate terms. The learning-updates feed depends on the public IBM Redbooks RSS service.
 - There is no live IBM/vendor news feed or z/OS telemetry connector. Those integrations require trusted data sources and a separately designed, secured integration.
 - SMTP delivery depends on the configured provider and its sending limits. Test verification and password-reset delivery before inviting users.

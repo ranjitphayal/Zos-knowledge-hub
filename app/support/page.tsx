@@ -2,7 +2,6 @@
 
 import { ArrowLeft, Bot, Clock3, MessageSquareText } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 
 function SupportCenter() {
@@ -43,5 +42,5 @@ function SupportCenter() {
 }
 
 export default function SupportPage() {
-  return <AuthGate><SupportCenter /></AuthGate>;
+  return <SupportCenter />;
 }

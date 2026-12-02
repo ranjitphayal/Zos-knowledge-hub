@@ -3,7 +3,6 @@
 import { ArrowLeft, ArrowUpRight, Briefcase, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 
 type RoleCategory = "zos" | "storage" | "networking" | "security" | "development";
@@ -134,5 +133,5 @@ function CareerCenter() {
 }
 
 export default function CareerPage() {
-  return <AuthGate><CareerCenter /></AuthGate>;
+  return <CareerCenter />;
 }

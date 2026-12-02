@@ -5,7 +5,9 @@ export const dynamic = "force-dynamic";
 async function proxyQuestions(request: NextRequest, method: "GET" | "POST") {
   const token = request.cookies.get("zsyspro_session")?.value;
   const backendUrl = process.env.BACKEND_API_URL;
-  if (!token) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  if (method === "POST" && !token) {
+    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
   if (!backendUrl) return NextResponse.json({ error: "Backend API URL is not configured." }, { status: 503 });
 
   let body: string | undefined;
@@ -21,7 +23,7 @@ async function proxyQuestions(request: NextRequest, method: "GET" | "POST") {
     const response = await fetch(`${backendUrl.replace(/\/$/, "")}/api/community/questions`, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       body,

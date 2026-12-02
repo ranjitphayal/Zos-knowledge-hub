@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowLeft, ArrowUpRight, BookOpen } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
 import { courseModules } from "./course-content";
 
@@ -22,7 +22,10 @@ function LearningPaths() {
         <section className="learning-hub-hero">
           <div className="learning-hub-eyebrow">ORIGINAL ZSYSPRO HUB COURSES</div>
           <h1>Learning paths</h1>
-          <p>Work through the lessons, then pass each server-graded quiz with at least 80% to complete its course.</p>
+          <p>Browse the courses without an account. Sign in to open lessons, take quizzes, and save progress; score at least 80% to complete a course.</p>
+          <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-violet-700 hover:text-violet-900" href="/sign-in">
+            Sign in to start learning <ArrowUpRight size={14} />
+          </Link>
         </section>
 
         <section className="learning-resources-section" aria-labelledby="course-list-title">
@@ -56,5 +59,5 @@ function LearningPaths() {
 }
 
 export default function LearningPage() {
-  return <AuthGate><LearningPaths /></AuthGate>;
+  return <LearningPaths />;
 }
