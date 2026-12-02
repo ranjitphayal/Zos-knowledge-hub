@@ -55,6 +55,7 @@ class LearningProgress(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     course_slug: Mapped[str] = mapped_column(String(80), nullable=False)
     percent_complete: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    quiz_best_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc)
     )

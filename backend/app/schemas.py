@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt
 
 
 class UserResponse(BaseModel):
@@ -37,5 +37,5 @@ class PasswordResetRequest(EmailTokenRequest):
     password: str = Field(min_length=12, max_length=128)
 
 
-class ProgressUpdate(BaseModel):
-    percent_complete: int = Field(ge=0, le=100)
+class QuizSubmission(BaseModel):
+    answers: dict[str, StrictInt] = Field(min_length=1, max_length=10)

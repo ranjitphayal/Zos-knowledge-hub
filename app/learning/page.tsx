@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, ExternalLink, LoaderCircle, RefreshC
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/auth-gate";
 import { Card } from "@/components/ui/card";
+import { courseModules } from "./course-content";
 
 type Topic = "zos" | "storage" | "networking";
 type ResourceAccess = "cc-by-4.0" | "apache-2.0" | "free-learning" | "public-documentation" | "public-guides" | "access-varies";
@@ -17,12 +18,6 @@ type Resource = {
   publisher: "IBM" | "Community" | "Open Mainframe Project" | "Zowe" | "GitHub";
   topics: Topic[];
   access: ResourceAccess;
-};
-
-type CoreModule = {
-  title: string;
-  description: string;
-  slug: string;
 };
 
 type LearningUpdate = {
@@ -316,24 +311,6 @@ const resources: Resource[] = [
   },
 ];
 
-const coreModules: CoreModule[] = [
-  {
-    title: "JCL Fundamentals",
-    description: "Understand JOB, EXEC, and DD statements and read a simple batch job.",
-    slug: "jcl-fundamentals",
-  },
-  {
-    title: "Understanding JES2",
-    description: "Learn the batch job lifecycle, output handling, and safe first steps for troubleshooting.",
-    slug: "jes2-essentials",
-  },
-  {
-    title: "TSO/ISPF Essentials",
-    description: "Get oriented with the interactive z/OS environment, data sets, and ISPF editor.",
-    slug: "tso-ispf",
-  },
-];
-
 function LearningHub() {
   const router = useRouter();
   const [filter, setFilter] = useState<TopicFilter>("all");
@@ -441,22 +418,26 @@ function LearningHub() {
           )}
         </section>
 
-        <section className="learning-resources-section" aria-labelledby="core-modules-title">
+        <section className="learning-resources-section" aria-labelledby="structured-courses-title">
           <div className="learning-section-heading">
             <div>
-              <div className="learning-hub-eyebrow">YOUR Z/OS MODULES</div>
-              <h2 id="core-modules-title">Start with the essentials</h2>
-              <p>Short introductory modules from ZSYSPRO HUB.</p>
+              <div className="learning-hub-eyebrow">STRUCTURED COURSES</div>
+              <h2 id="structured-courses-title">Study, then pass the quiz</h2>
+              <p>{courseModules.length} multi-lesson courses with a server-graded quiz. Score at least 80% to complete a course.</p>
             </div>
           </div>
           <div className="learning-resource-grid">
-            {coreModules.map((module) => (
+            {courseModules.map((module) => (
               <Card className="learning-resource-card" key={module.slug}>
-                <div className="learning-resource-meta"><span>ZSYSPRO HUB</span><span className="learning-topic-chip">z/OS</span></div>
+                <div className="learning-resource-meta">
+                  <span>ZSYSPRO HUB</span>
+                  <span className="learning-topic-chip">{module.level}</span>
+                  <span className="learning-topic-chip">{module.minutes} min</span>
+                </div>
                 <h3>{module.title}</h3>
                 <p>{module.description}</p>
                 <button className="learning-module-link" onClick={() => router.push(`/learning/${module.slug}`)}>
-                  Open module <ArrowUpRight size={14} />
+                  Start course <ArrowUpRight size={14} />
                 </button>
               </Card>
             ))}

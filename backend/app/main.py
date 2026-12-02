@@ -16,6 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import exchange_auth_code, get_current_user, get_db, make_auth_code
 from app.config import get_settings
+from app.curriculum import PASSING_SCORE, grade_quiz, quiz_for_course
 from app.email_service import EmailDeliveryError, send_email
 from app.models import AuthCode, EmailActionToken, LearningActivity, LearningProgress, User
 from app.oauth import create_oauth
@@ -26,7 +27,7 @@ from app.schemas import (
     EmailRegistration,
     EmailTokenRequest,
     PasswordResetRequest,
-    ProgressUpdate,
+    QuizSubmission,
     UserResponse,
 )
 
@@ -75,9 +76,16 @@ if settings.app_env.casefold() == "production":
         raise RuntimeError("SMTP must use SSL or STARTTLS in production.")
 
 COURSES = [
-    {"slug": "jcl-fundamentals", "title": "JCL Fundamentals", "description": "Build and understand your first batch jobs.", "minutes": 18},
-    {"slug": "jes2-essentials", "title": "Understanding JES2", "description": "Learn the z/OS job entry subsystem.", "minutes": 26},
-    {"slug": "tso-ispf", "title": "TSO/ISPF Essentials", "description": "Navigate the core interactive z/OS environment.", "minutes": 34},
+    {"slug": "mainframe-foundations", "title": "Mainframe and z/OS Foundations", "description": "Understand the platform, workloads, logical partitions, and core z/OS services.", "minutes": 25},
+    {"slug": "tso-ispf", "title": "TSO/ISPF and Data Sets", "description": "Navigate interactive z/OS work, understand data set naming, and use ISPF carefully.", "minutes": 30},
+    {"slug": "jcl-fundamentals", "title": "JCL Fundamentals", "description": "Read JOB, EXEC, and DD statements, manage data set dispositions, and interpret return codes.", "minutes": 30},
+    {"slug": "jes2-essentials", "title": "JES2 and Batch Job Processing", "description": "Follow a job through JES2, understand spool and output, and diagnose common batch states.", "minutes": 30},
+    {"slug": "cobol-on-zos", "title": "COBOL Programming on z/OS", "description": "Learn COBOL program structure, records, files, compilation, and batch execution basics.", "minutes": 35},
+    {"slug": "storage-dfsms", "title": "z/OS Storage and DFSMS Fundamentals", "description": "Understand data sets, catalogs, SMS classes, DASD, tape, and storage lifecycle controls.", "minutes": 35},
+    {"slug": "zos-networking", "title": "z/OS Networking and TCP/IP", "description": "Learn TCP/IP fundamentals, z/OS Communications Server components, and safe troubleshooting.", "minutes": 35},
+    {"slug": "racf-security", "title": "z/OS Security and RACF Foundations", "description": "Study authentication, resource profiles, least privilege, auditing, and safe access reviews.", "minutes": 30},
+    {"slug": "uss-basics", "title": "z/OS UNIX System Services", "description": "Explore the z/OS UNIX environment, files, permissions, processes, and data set integration.", "minutes": 30},
+    {"slug": "zos-operations", "title": "z/OS Operations, SMF, and Performance", "description": "Use messages and system records to investigate workload, health, and performance issues.", "minutes": 35},
 ]
 
 
@@ -423,7 +431,13 @@ async def get_dashboard(user: User = Depends(get_current_user), db: AsyncSession
     progress_rows = list(
         await db.scalars(select(LearningProgress).where(LearningProgress.user_id == user.id))
     )
-    progress = {row.course_slug: row.percent_complete for row in progress_rows}
+    progress = {
+        row.course_slug: {
+            "percent_complete": row.percent_complete,
+            "quiz_best_score": row.quiz_best_score,
+        }
+        for row in progress_rows
+    }
     activities = list(
         await db.scalars(
             select(LearningActivity)
@@ -445,9 +459,16 @@ async def get_dashboard(user: User = Depends(get_current_user), db: AsyncSession
         key = timestamp.date().isoformat()
         if key in chart:
             chart[key]["learning"] += 1
-    modules_completed = sum(1 for percent in progress.values() if percent == 100)
+    modules_completed = sum(
+        1 for course_progress in progress.values()
+        if course_progress["percent_complete"] == 100
+    )
     courses = [
-        {**course, "percent_complete": progress.get(course["slug"], 0)}
+        {
+            **course,
+            "percent_complete": progress.get(course["slug"], {}).get("percent_complete", 0),
+            "quiz_best_score": progress.get(course["slug"], {}).get("quiz_best_score"),
+        }
         for course in COURSES
     ]
     progress_average = round(sum(course["percent_complete"] for course in courses) / len(courses))
@@ -465,15 +486,42 @@ async def get_dashboard(user: User = Depends(get_current_user), db: AsyncSession
     }
 
 
-@app.put("/api/learning/{course_slug}")
-async def update_learning_progress(
+@app.get("/api/learning/{course_slug}/quiz")
+async def get_learning_quiz(
     course_slug: str,
-    payload: ProgressUpdate,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     if course_slug not in {course["slug"] for course in COURSES}:
         raise HTTPException(status_code=404, detail="Learning module not found.")
+    progress = await db.scalar(
+        select(LearningProgress).where(
+            LearningProgress.user_id == user.id,
+            LearningProgress.course_slug == course_slug,
+        )
+    )
+    return {
+        "questions": quiz_for_course(course_slug),
+        "passing_score": PASSING_SCORE,
+        "best_score": progress.quiz_best_score if progress else None,
+        "percent_complete": progress.percent_complete if progress else 0,
+    }
+
+
+@app.post("/api/learning/{course_slug}/quiz")
+async def submit_learning_quiz(
+    course_slug: str,
+    payload: QuizSubmission,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if course_slug not in {course["slug"] for course in COURSES}:
+        raise HTTPException(status_code=404, detail="Learning module not found.")
+    try:
+        result = grade_quiz(course_slug, payload.answers)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
     row = await db.scalar(
         select(LearningProgress).where(
             LearningProgress.user_id == user.id,
@@ -484,17 +532,25 @@ async def update_learning_progress(
         row = LearningProgress(
             user_id=user.id,
             course_slug=course_slug,
-            percent_complete=payload.percent_complete,
+            percent_complete=100 if result["passed"] else 0,
+            quiz_best_score=result["score"],
         )
         db.add(row)
     else:
-        row.percent_complete = payload.percent_complete
+        row.quiz_best_score = max(row.quiz_best_score or 0, result["score"])
+        if result["passed"]:
+            row.percent_complete = 100
     db.add(
         LearningActivity(
             user_id=user.id,
             course_slug=course_slug,
-            percent_complete=payload.percent_complete,
+            percent_complete=row.percent_complete,
         )
     )
     await db.commit()
-    return {"course_slug": course_slug, "percent_complete": payload.percent_complete}
+    return {
+        **result,
+        "passing_score": PASSING_SCORE,
+        "best_score": row.quiz_best_score,
+        "percent_complete": row.percent_complete,
+    }
