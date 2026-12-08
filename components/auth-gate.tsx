@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BookOpen, LoaderCircle, LockKeyhole } from "lucide-react";
+import { safeReturnPath } from "@/lib/return-to";
 
 type ProviderStatus = {
   google: boolean;
@@ -30,12 +31,17 @@ export function AuthGate({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [returnTo, setReturnTo] = useState("/");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
+    const requestedReturn = window.location.pathname === "/sign-in"
+      ? query.get("next")
+      : `${window.location.pathname}${window.location.search}`;
+    setReturnTo(safeReturnPath(requestedReturn, window.location.origin));
     const authError = query.get("authError");
     const authMessage = query.get("authMessage");
     if (authError) {
@@ -96,7 +102,7 @@ export function AuthGate({
       }
 
       if (mode === "login") {
-        window.location.assign("/");
+        window.location.assign(returnTo);
       } else if (mode === "register") {
         setMode("verify");
         setMessage("If this address can be registered, a verification email will be sent.");
@@ -162,10 +168,10 @@ export function AuthGate({
         {mode !== "verify" && (
           <>
             <div className="mt-6 space-y-3">
-              <a className={`auth-provider ${providers.google ? "" : "auth-provider-disabled"}`} href={providers.google ? "/api/auth/login/google" : undefined} aria-disabled={!providers.google}>
+              <a className={`auth-provider ${providers.google ? "" : "auth-provider-disabled"}`} href={providers.google ? `/api/auth/login/google?next=${encodeURIComponent(returnTo)}` : undefined} aria-disabled={!providers.google}>
                 <GoogleMark /> Continue with Google
               </a>
-              <a className={`auth-provider ${providers.microsoft ? "" : "auth-provider-disabled"}`} href={providers.microsoft ? "/api/auth/login/microsoft" : undefined} aria-disabled={!providers.microsoft}>
+              <a className={`auth-provider ${providers.microsoft ? "" : "auth-provider-disabled"}`} href={providers.microsoft ? `/api/auth/login/microsoft?next=${encodeURIComponent(returnTo)}` : undefined} aria-disabled={!providers.microsoft}>
                 <MicrosoftMark /> Continue with Microsoft
               </a>
             </div>

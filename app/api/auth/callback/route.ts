@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeReturnPath } from "@/lib/return-to";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/?authError=invalid_session", request.url));
     }
 
-    const result = NextResponse.redirect(new URL("/", request.url));
+    const returnCookie = request.cookies.get("zsyspro_return_to")?.value;
+    let returnTarget: string | null = null;
+    if (returnCookie) {
+      try {
+        returnTarget = decodeURIComponent(returnCookie);
+      } catch {
+        returnTarget = null;
+      }
+    }
+    const result = NextResponse.redirect(
+      new URL(safeReturnPath(returnTarget, request.nextUrl.origin), request.url),
+    );
+    result.cookies.delete("zsyspro_return_to");
     result.cookies.set("zsyspro_session", accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

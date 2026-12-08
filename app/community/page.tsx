@@ -260,7 +260,7 @@ function CommunityBoard() {
               <Plus size={16} /> Ask a question
             </button>
           ) : (
-            <a className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-700" href="/sign-in">
+            <a className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-700" href="/sign-in?next=%2Fcommunity">
               <LogIn size={15} /> Sign in to ask or reply
             </a>
           )}
@@ -324,8 +324,15 @@ function CommunityBoard() {
         {!loading && questions.length === 0 && !error && (
           <Card className="p-8 text-center">
             <MessageSquareText className="mx-auto text-slate-300" size={28} />
-            <h2 className="mt-3 text-base font-bold text-slate-800">Be the first to ask</h2>
-            <p className="mt-1 text-sm text-slate-500">Questions and answers from the community will appear here.</p>
+            <h2 className="mt-3 text-base font-bold text-slate-800">No discussions yet</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Start with a question. Once a thread exists, signed-in members can add comments and replies.
+            </p>
+            {authStatus === "signed-out" && (
+              <a className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-violet-700 hover:text-violet-900" href="/sign-in?next=%2Fcommunity">
+                Sign in to start the first discussion <LogIn size={14} />
+              </a>
+            )}
           </Card>
         )}
 
